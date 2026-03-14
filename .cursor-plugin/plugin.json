@@ -1,0 +1,12 @@
+{
+  "name": "cursor-rtk",
+  "displayName": "RTK - Token Optimizer",
+  "version": "0.1.0",
+  "description": "Automatic RTK integration for Cursor. Reduces LLM token consumption by 60-90% on shell commands by routing them through RTK's intelligent filtering proxy.",
+  "author": {
+    "name": "Mr Dan"
+  },
+  "license": "MIT",
+  "keywords": ["cursor", "rtk", "token-optimization", "cli", "productivity"],
+  "logo": "assets/logo.svg"
+}

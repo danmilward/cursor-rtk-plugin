@@ -1,34 +1,72 @@
-# Cursor plugin template
+# cursor-rtk
 
-Build and publish Cursor Marketplace plugins from a single repo.
+Cursor plugin that integrates [RTK (Rust Token Killer)](https://github.com/rtk-ai/rtk) to reduce LLM token consumption by 60-90% on shell commands.
 
-Two starter plugins are included:
+Install the plugin and every shell command Cursor runs is automatically routed through RTK's intelligent filtering proxy. No `.cursorrules` file needed.
 
-- **starter-simple**: rules and skills only
-- **starter-advanced**: rules, skills, agents, commands, hooks, MCP, and scripts
+## Prerequisites
 
-## Getting started
+RTK must be installed on your system:
 
-[Use this template](https://github.com/cursor/plugin-template/generate) to create a new repository, then customize:
+```bash
+brew install rtk
+```
 
-1. `.cursor-plugin/marketplace.json`: set marketplace `name`, `owner`, and `metadata`.
-2. `plugins/*/.cursor-plugin/plugin.json`: set `name` (lowercase kebab-case), `displayName`, `author`, `description`, `keywords`, `license`, and `version`.
-3. Replace placeholder rules, skills, agents, commands, hooks, scripts, and logos.
+Verify installation:
 
-To add more plugins, see `docs/add-a-plugin.md`.
+```bash
+rtk --version   # Should show "rtk 0.29.0" or similar
+rtk gain         # Should show token savings stats
+```
 
-## Single plugin vs multi-plugin
+See [RTK installation docs](https://github.com/rtk-ai/rtk#installation) for other install methods.
 
-This template defaults to **multi-plugin** (multiple plugins in one repo).
+## What's included
 
-For a **single plugin**, move your plugin folder contents to the repository root, keep one `.cursor-plugin/plugin.json`, and remove `.cursor-plugin/marketplace.json`.
+### Rule (`rules/rtk-usage.mdc`)
 
-## Submission checklist
+An always-active rule that instructs Cursor's AI to use `rtk` prefixed commands. Covers git, file operations, test runners, linters, containers, package managers, and more.
 
-- Each plugin has a valid `.cursor-plugin/plugin.json`.
-- Plugin names are unique, lowercase, and kebab-case.
-- `.cursor-plugin/marketplace.json` entries map to real plugin folders.
-- All frontmatter metadata is present in rule, skill, agent, and command files.
-- Logos are committed and referenced with relative paths.
-- `node scripts/validate-template.mjs` passes.
-- Repository link is ready for submission to the Cursor team (Slack or `kniparko@anysphere.com`).
+### Hook (`hooks/rtk-rewrite.sh`)
+
+A `beforeShellExecution` hook that automatically rewrites shell commands through `rtk rewrite` before they execute. This is the safety net that ensures 100% coverage even if the AI forgets to prefix a command.
+
+If RTK is not installed, the hook passes commands through unchanged.
+
+### Skill (`skills/rtk-setup/SKILL.md`)
+
+A skill the AI can invoke to help install, verify, and troubleshoot RTK.
+
+## How it works
+
+```
+  Without plugin:                         With plugin:
+
+  Cursor  --git status-->  shell          Cursor  --git status-->  hook  -->  rtk  -->  git
+    ^                        |              ^                       |          |          |
+    |   ~2,000 tokens (raw)  |              |   ~200 tokens         | rewrite  | filter   |
+    +------------------------+              +------- (optimized) ---+----------+----------+
+```
+
+RTK applies four strategies per command:
+
+1. **Smart filtering** -- removes noise, comments, whitespace, boilerplate
+2. **Grouping** -- aggregates similar items (files by directory, errors by type)
+3. **Truncation** -- keeps relevant context, cuts redundancy
+4. **Deduplication** -- collapses repeated log lines with counts
+
+## Token savings
+
+| Operation | Standard | RTK | Savings |
+|-----------|----------|-----|---------|
+| `git status/diff/log` | 2,000-10,000 | 200-2,500 | -75-80% |
+| `cat` / file reading | 40,000 | 12,000 | -70% |
+| `grep` / `rg` | 16,000 | 3,200 | -80% |
+| Test runners | 25,000 | 2,500 | -90% |
+| Linters | 3,000 | 600 | -80% |
+
+## Links
+
+- [RTK repository](https://github.com/rtk-ai/rtk)
+- [RTK troubleshooting](https://github.com/rtk-ai/rtk/blob/master/docs/TROUBLESHOOTING.md)
+- [RTK architecture](https://github.com/rtk-ai/rtk/blob/master/ARCHITECTURE.md)
